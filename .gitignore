@@ -1,0 +1,17 @@
+.idea/
+.vs/
+.vscode/
+
+bin/
+obj/
+
+*.user
+*.suo
+
+.DS_Store
+Thumbs.db
+
+*.log
+
+publish/
+artifacts/
