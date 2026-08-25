@@ -54,7 +54,7 @@ public partial class MainWindow : Window
             var count = await Task.Run(() => _eduService.CountCavalryUnits(path));
             _selectedCavalryCount = count;
             StatusTextBlock.Foreground = Avalonia.Media.Brushes.LightGray;
-            StatusTextBlock.Text = $"Найдено кавалерийских юнитов: {count}.";
+            StatusTextBlock.Text = $"Найдено изменяемых кавалерийских юнитов: {count}. Генеральские юниты исключены.";
             CreateCopyButton.IsEnabled = count > 0;
         }
         catch (Exception ex) { ShowError($"Не удалось прочитать EDU-файл: {ex.Message}"); }

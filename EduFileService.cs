@@ -30,7 +30,7 @@ public sealed partial class EduFileService
         return results.OrderBy(p => p.Count(c => c is '\\' or '/')).ThenBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    public int CountCavalryUnits(string path) => ParseBlocks(ReadDocument(path).Text).Count(IsCavalry);
+    public int CountCavalryUnits(string path) => ParseBlocks(ReadDocument(path).Text).Count(IsEditableCavalry);
 
     public EduCopyResult CreateModifiedCopy(string sourcePath, decimal recruitmentMultiplier, decimal upkeepMultiplier)
     {
@@ -38,7 +38,7 @@ public sealed partial class EduFileService
         var document = ReadDocument(sourcePath);
         var blocks = ParseBlocks(document.Text);
         var modified = 0;
-        foreach (var block in blocks.Where(IsCavalry)) if (TryUpdateCost(block, recruitmentMultiplier, upkeepMultiplier)) modified++;
+        foreach (var block in blocks.Where(IsEditableCavalry)) if (TryUpdateCost(block, recruitmentMultiplier, upkeepMultiplier)) modified++;
         if (modified == 0) throw new InvalidDataException("Нет кавалерийских записей с корректной строкой stat_cost.");
 
         var outputDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -49,7 +49,8 @@ public sealed partial class EduFileService
         return new EduCopyResult(outputPath, modified);
     }
 
-    private static bool IsCavalry(EduBlock block) => CategoryRegex().IsMatch(block.Text);
+    private static bool IsEditableCavalry(EduBlock block) =>
+        CategoryRegex().IsMatch(block.Text) && !GeneralUnitAttributeRegex().IsMatch(block.Text);
 
     private static bool TryUpdateCost(EduBlock block, decimal recruitmentMultiplier, decimal upkeepMultiplier)
     {
@@ -97,6 +98,8 @@ public sealed partial class EduFileService
 
     [GeneratedRegex(@"(?im)^\s*type\s+.+$")] private static partial Regex TypeLineRegex();
     [GeneratedRegex(@"(?im)^\s*category\s+cavalry\s*(?:;.*)?$")] private static partial Regex CategoryRegex();
+    [GeneratedRegex(@"(?im)^\s*attributes\s+[^;\r\n]*\bgeneral_unit\b")]
+    private static partial Regex GeneralUnitAttributeRegex();
     [GeneratedRegex(@"(?im)^(?<prefix>\s*stat_cost\s+)(?<values>[^\r\n]+)")] private static partial Regex StatCostRegex();
 
     private sealed class EduBlock(string text) { public string Text { get; set; } = text; }
