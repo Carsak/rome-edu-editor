@@ -1,11 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 
 namespace EDU_tool;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    private readonly EduFileService _eduService = new();
+    private readonly List<string> _eduFiles = [];
+    private string? _resultDirectory;
+    private int _selectedCavalryCount;
+
+    public MainWindow() => InitializeComponent();
+
+    private async void BrowseButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        InitializeComponent();
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Выберите папку Rome Remastered", AllowMultiple = false });
+        if (folders.Count == 0) return;
+        var path = folders[0].TryGetLocalPath();
+        if (string.IsNullOrWhiteSpace(path)) { ShowError("Не удалось получить локальный путь к папке."); return; }
+        GameFolderTextBox.Text = path;
+        await FindEduFilesAsync(path);
     }
+
+    private async Task FindEduFilesAsync(string root)
+    {
+        SetBusy(true, "Ищу export_descr_unit.txt…"); ResultPanel.IsVisible = false;
+        try
+        {
+            var files = await Task.Run(() => _eduService.FindEduFiles(root));
+            _eduFiles.Clear(); _eduFiles.AddRange(files);
+            EduFileComboBox.ItemsSource = _eduFiles.Select(p => Path.GetRelativePath(root, p)).ToList();
+            EduFileComboBox.SelectedIndex = _eduFiles.Count > 0 ? 0 : -1;
+            if (_eduFiles.Count == 0) ShowError("Файл export_descr_unit.txt в выбранной папке не найден.");
+        }
+        catch (Exception ex) { ShowError($"Ошибка поиска: {ex.Message}"); }
+        finally { SetBusy(false); }
+    }
+
+    private async void EduFileComboBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        CreateCopyButton.IsEnabled = false;
+        _selectedCavalryCount = 0;
+        var path = SelectedEduPath; if (path is null) return;
+        try
+        {
+            var count = await Task.Run(() => _eduService.CountCavalryUnits(path));
+            _selectedCavalryCount = count;
+            StatusTextBlock.Foreground = Avalonia.Media.Brushes.LightGray;
+            StatusTextBlock.Text = $"Найдено кавалерийских юнитов: {count}.";
+            CreateCopyButton.IsEnabled = count > 0;
+        }
+        catch (Exception ex) { ShowError($"Не удалось прочитать EDU-файл: {ex.Message}"); }
+    }
+
+    private async void CreateCopyButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var source = SelectedEduPath; if (source is null) return;
+        SetBusy(true, "Создаю локальную копию…"); ResultPanel.IsVisible = false;
+        try
+        {
+            var result = await Task.Run(() => _eduService.CreateModifiedCopy(source, RecruitmentMultiplier.Value ?? 1m, UpkeepMultiplier.Value ?? 1m));
+            _resultDirectory = Path.GetDirectoryName(result.OutputPath);
+            ResultTextBlock.Text = $"Изменено юнитов: {result.ModifiedUnits}\nКопия: {result.OutputPath}";
+            ResultPanel.IsVisible = true; StatusTextBlock.Text = "Исходный файл не изменён.";
+        }
+        catch (Exception ex) { ShowError($"Не удалось создать копию: {ex.Message}"); }
+        finally { SetBusy(false); }
+    }
+
+    private void OpenResultFolderButton_OnClick(object? sender, RoutedEventArgs e)
+    { if (_resultDirectory is not null) Process.Start(new ProcessStartInfo { FileName = _resultDirectory, UseShellExecute = true }); }
+
+    private string? SelectedEduPath => EduFileComboBox.SelectedIndex is var i && i >= 0 && i < _eduFiles.Count ? _eduFiles[i] : null;
+    private void SetBusy(bool busy, string? message = null) { BrowseButton.IsEnabled = !busy; CreateCopyButton.IsEnabled = !busy && SelectedEduPath is not null && _selectedCavalryCount > 0; if (message is not null) StatusTextBlock.Text = message; }
+    private void ShowError(string message) { StatusTextBlock.Text = message; StatusTextBlock.Foreground = Avalonia.Media.Brushes.OrangeRed; }
 }
