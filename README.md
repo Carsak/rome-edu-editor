@@ -27,6 +27,7 @@
 - Исключение генеральских юнитов из обработки.
 - Сохранение исходного форматирования, порядка записей и кодировки файла.
 - Открытие папки с готовой копией прямо из приложения.
+- Автоматическое сохранение введённых значений, папки игры и выбранного EDU-файла между запусками.
 
 ### Правила изменения стоимости
 
@@ -82,6 +83,8 @@ attributes sea_faring, hide_forest, frighten_foot, general_unit, hardy, cantabri
 ```
 
 Исходный `export_descr_unit.txt` остаётся без изменений. Чтобы применить результат в игре или модификации, скопируйте созданный файл в нужное место вручную.
+
+Настройки интерфейса сохраняются отдельно в `%LocalAppData%\EDU-tool\settings.json`.
 
 ### Запуск из исходного кода
 
@@ -141,6 +144,7 @@ The application locates `export_descr_unit.txt` inside the selected game directo
 - Automatic exclusion of general units.
 - Preservation of the source file's formatting, record order, and encoding.
 - Direct access to the generated copy's directory from the application.
+- Automatic persistence of entered values, the game directory, and the selected EDU file between sessions.
 
 ### Cost modification rules
 
@@ -196,6 +200,8 @@ Every operation creates a new timestamped directory:
 ```
 
 The original `export_descr_unit.txt` remains unchanged. To use the generated file in the game or a mod, copy it to the appropriate location manually.
+
+Interface settings are stored separately in `%LocalAppData%\EDU-tool\settings.json`.
 
 ### Running from source
 

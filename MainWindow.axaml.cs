@@ -13,11 +13,37 @@ namespace EDU_tool;
 public partial class MainWindow : Window
 {
     private readonly EduFileService _eduService = new();
+    private readonly AppSettings _savedSettings;
     private readonly List<string> _eduFiles = [];
     private string? _resultDirectory;
     private int _selectedCavalryCount;
 
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+        _savedSettings = AppSettingsStore.Load();
+        RecruitmentMultiplier.Value = _savedSettings.RecruitmentMultiplier;
+        MinimumRecruitmentCost.Value = _savedSettings.MinimumRecruitmentCost;
+        UpkeepMultiplier.Value = _savedSettings.UpkeepMultiplier;
+        MinimumUpkeep.Value = _savedSettings.MinimumUpkeep;
+        Opened += MainWindow_OnOpened;
+        Closing += (_, _) => SaveSettings();
+    }
+
+    private async void MainWindow_OnOpened(object? sender, EventArgs e)
+    {
+        Opened -= MainWindow_OnOpened;
+        if (string.IsNullOrWhiteSpace(_savedSettings.GameFolder) || !Directory.Exists(_savedSettings.GameFolder))
+            return;
+
+        GameFolderTextBox.Text = _savedSettings.GameFolder;
+        await FindEduFilesAsync(_savedSettings.GameFolder);
+        if (!string.IsNullOrWhiteSpace(_savedSettings.EduFile))
+        {
+            var index = _eduFiles.FindIndex(path => string.Equals(path, _savedSettings.EduFile, StringComparison.OrdinalIgnoreCase));
+            if (index >= 0) EduFileComboBox.SelectedIndex = index;
+        }
+    }
 
     private async void BrowseButton_OnClick(object? sender, RoutedEventArgs e)
     {
@@ -77,6 +103,7 @@ public partial class MainWindow : Window
             _resultDirectory = Path.GetDirectoryName(result.OutputPath);
             ResultTextBlock.Text = $"Изменено юнитов: {result.ModifiedUnits}\nКопия: {result.OutputPath}";
             ResultPanel.IsVisible = true; StatusTextBlock.Text = "Исходный файл не изменён.";
+            SaveSettings();
         }
         catch (Exception ex) { ShowError($"Не удалось создать копию: {ex.Message}"); }
         finally { SetBusy(false); }
@@ -86,6 +113,15 @@ public partial class MainWindow : Window
     { if (_resultDirectory is not null) Process.Start(new ProcessStartInfo { FileName = _resultDirectory, UseShellExecute = true }); }
 
     private string? SelectedEduPath => EduFileComboBox.SelectedIndex is var i && i >= 0 && i < _eduFiles.Count ? _eduFiles[i] : null;
+    private void SaveSettings() => AppSettingsStore.Save(new AppSettings
+    {
+        GameFolder = GameFolderTextBox.Text,
+        EduFile = SelectedEduPath,
+        RecruitmentMultiplier = RecruitmentMultiplier.Value ?? 1m,
+        MinimumRecruitmentCost = decimal.ToInt32(MinimumRecruitmentCost.Value ?? 0m),
+        UpkeepMultiplier = UpkeepMultiplier.Value ?? 1m,
+        MinimumUpkeep = decimal.ToInt32(MinimumUpkeep.Value ?? 0m)
+    });
     private void SetBusy(bool busy, string? message = null) { BrowseButton.IsEnabled = !busy; CreateCopyButton.IsEnabled = !busy && SelectedEduPath is not null && _selectedCavalryCount > 0; if (message is not null) StatusTextBlock.Text = message; }
     private void ShowError(string message) { StatusTextBlock.Text = message; StatusTextBlock.Foreground = Avalonia.Media.Brushes.OrangeRed; }
 }
