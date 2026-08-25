@@ -22,7 +22,7 @@
   ```
 
 - Независимое изменение цены найма и содержания с помощью множителей.
-- Установка минимально допустимой стоимости содержания.
+- Установка минимально допустимых цен найма и содержания.
 - Исключение генеральских юнитов из обработки.
 - Сохранение исходного форматирования, порядка записей и кодировки файла.
 - Открытие папки с готовой копией прямо из приложения.
@@ -43,7 +43,10 @@ stat_cost 1, 550, 150, 60, 90, 550
 Расчёт стоимости найма:
 
 ```text
-новый найм = исходный найм × множитель найма
+новый найм = максимум(
+    исходный найм × множитель найма,
+    минимальная цена найма
+)
 ```
 
 Расчёт содержания:
@@ -105,11 +108,10 @@ bin\Debug\net10.0\EDU-tool.exe
 
 1. Нажмите **«Выбрать папку»** и укажите корневую папку Rome Remastered или папку модификации.
 2. Выберите нужный `export_descr_unit.txt`, если программа нашла несколько файлов.
-3. Задайте множитель цены найма.
-4. Задайте множитель содержания.
-5. Укажите минимальную стоимость содержания.
-6. Нажмите **«Создать копию»**.
-7. Откройте папку результата соответствующей кнопкой.
+3. Задайте множитель и минимальную цену найма.
+4. Задайте множитель и минимальную стоимость содержания.
+5. Нажмите **«Создать копию»**.
+6. Откройте папку результата соответствующей кнопкой.
 
 ---
 
@@ -133,7 +135,7 @@ The application locates `export_descr_unit.txt` inside the selected game directo
   ```
 
 - Independent recruitment and upkeep cost multipliers.
-- Configurable minimum upkeep cost.
+- Configurable minimum recruitment and upkeep costs.
 - Automatic exclusion of general units.
 - Preservation of the source file's formatting, record order, and encoding.
 - Direct access to the generated copy's directory from the application.
@@ -154,7 +156,10 @@ The application changes:
 Recruitment cost calculation:
 
 ```text
-new recruitment cost = original recruitment cost × recruitment multiplier
+new recruitment cost = maximum(
+    original recruitment cost × recruitment multiplier,
+    minimum recruitment cost
+)
 ```
 
 Upkeep cost calculation:
@@ -216,8 +221,7 @@ bin\Debug\net10.0\EDU-tool.exe
 
 1. Click **“Выбрать папку”** and select the Rome Remastered root directory or a mod directory.
 2. Select the required `export_descr_unit.txt` if multiple files were found.
-3. Enter the recruitment cost multiplier.
-4. Enter the upkeep cost multiplier.
-5. Enter the minimum upkeep cost.
-6. Click **“Создать копию”**.
-7. Open the output directory using the button displayed by the application.
+3. Enter the recruitment multiplier and minimum recruitment cost.
+4. Enter the upkeep multiplier and minimum upkeep cost.
+5. Click **“Создать копию”**.
+6. Open the output directory using the button displayed by the application.

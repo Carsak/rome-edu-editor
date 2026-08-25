@@ -66,12 +66,14 @@ public partial class MainWindow : Window
         // Avalonia controls belong to the UI thread. Read their values before
         // starting file processing on a worker thread.
         var recruitmentMultiplier = RecruitmentMultiplier.Value ?? 1m;
+        var minimumRecruitmentCost = decimal.ToInt32(MinimumRecruitmentCost.Value ?? 0m);
         var upkeepMultiplier = UpkeepMultiplier.Value ?? 1m;
         var minimumUpkeep = decimal.ToInt32(MinimumUpkeep.Value ?? 0m);
         SetBusy(true, "Создаю локальную копию…"); ResultPanel.IsVisible = false;
         try
         {
-            var result = await Task.Run(() => _eduService.CreateModifiedCopy(source, recruitmentMultiplier, upkeepMultiplier, minimumUpkeep));
+            var result = await Task.Run(() => _eduService.CreateModifiedCopy(
+                source, recruitmentMultiplier, minimumRecruitmentCost, upkeepMultiplier, minimumUpkeep));
             _resultDirectory = Path.GetDirectoryName(result.OutputPath);
             ResultTextBlock.Text = $"Изменено юнитов: {result.ModifiedUnits}\nКопия: {result.OutputPath}";
             ResultPanel.IsVisible = true; StatusTextBlock.Text = "Исходный файл не изменён.";

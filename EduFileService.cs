@@ -32,14 +32,17 @@ public sealed partial class EduFileService
 
     public int CountCavalryUnits(string path) => ParseBlocks(ReadDocument(path).Text).Count(IsEditableCavalry);
 
-    public EduCopyResult CreateModifiedCopy(string sourcePath, decimal recruitmentMultiplier, decimal upkeepMultiplier, int minimumUpkeep)
+    public EduCopyResult CreateModifiedCopy(string sourcePath, decimal recruitmentMultiplier, int minimumRecruitmentCost,
+        decimal upkeepMultiplier, int minimumUpkeep)
     {
         if (recruitmentMultiplier < 0 || upkeepMultiplier < 0) throw new ArgumentOutOfRangeException(nameof(recruitmentMultiplier));
+        if (minimumRecruitmentCost < 0) throw new ArgumentOutOfRangeException(nameof(minimumRecruitmentCost));
         if (minimumUpkeep < 0) throw new ArgumentOutOfRangeException(nameof(minimumUpkeep));
         var document = ReadDocument(sourcePath);
         var blocks = ParseBlocks(document.Text);
         var modified = 0;
-        foreach (var block in blocks.Where(IsEditableCavalry)) if (TryUpdateCost(block, recruitmentMultiplier, upkeepMultiplier, minimumUpkeep)) modified++;
+        foreach (var block in blocks.Where(IsEditableCavalry))
+            if (TryUpdateCost(block, recruitmentMultiplier, minimumRecruitmentCost, upkeepMultiplier, minimumUpkeep)) modified++;
         if (modified == 0) throw new InvalidDataException("Нет кавалерийских записей с корректной строкой stat_cost.");
 
         var outputDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -53,12 +56,13 @@ public sealed partial class EduFileService
     private static bool IsEditableCavalry(EduBlock block) =>
         CategoryRegex().IsMatch(block.Text) && !GeneralUnitAttributeRegex().IsMatch(block.Text);
 
-    private static bool TryUpdateCost(EduBlock block, decimal recruitmentMultiplier, decimal upkeepMultiplier, int minimumUpkeep)
+    private static bool TryUpdateCost(EduBlock block, decimal recruitmentMultiplier, int minimumRecruitmentCost,
+        decimal upkeepMultiplier, int minimumUpkeep)
     {
         var match = StatCostRegex().Match(block.Text);
         if (!match.Success) return false;
         var values = match.Groups["values"].Value.Split(',');
-        if (values.Length < 3 || !TryScale(values[1], recruitmentMultiplier, 0, out values[1]) ||
+        if (values.Length < 3 || !TryScale(values[1], recruitmentMultiplier, minimumRecruitmentCost, out values[1]) ||
             !TryScale(values[2], upkeepMultiplier, minimumUpkeep, out values[2])) return false;
         var replacement = match.Groups["prefix"].Value + string.Join(',', values);
         block.Text = block.Text[..match.Index] + replacement + block.Text[(match.Index + match.Length)..];

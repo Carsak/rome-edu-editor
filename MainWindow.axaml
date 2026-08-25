@@ -21,12 +21,13 @@
         </Grid>
       </Border>
       <Border Grid.Row="2" Background="#1F2937" CornerRadius="12" Padding="22">
-        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,*,*" RowSpacing="13" ColumnSpacing="20">
-          <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="2. Новая стоимость" Foreground="White" FontWeight="SemiBold" FontSize="17" />
+        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,*,*,*" RowSpacing="13" ColumnSpacing="16">
+          <TextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="2. Новая стоимость" Foreground="White" FontWeight="SemiBold" FontSize="17" />
           <StackPanel Grid.Row="1" Spacing="7"><TextBlock Text="Множитель цены найма" Foreground="#D1D5DB" /><NumericUpDown x:Name="RecruitmentMultiplier" Value="1" Minimum="0" Maximum="100" Increment="0.1" FormatString="0.##" /></StackPanel>
-          <StackPanel Grid.Row="1" Grid.Column="1" Spacing="7"><TextBlock Text="Множитель содержания" Foreground="#D1D5DB" /><NumericUpDown x:Name="UpkeepMultiplier" Value="1" Minimum="0" Maximum="100" Increment="0.1" FormatString="0.##" /></StackPanel>
-          <StackPanel Grid.Row="1" Grid.Column="2" Spacing="7"><TextBlock Text="Минимум содержания" Foreground="#D1D5DB" /><NumericUpDown x:Name="MinimumUpkeep" Value="0" Minimum="0" Maximum="1000000" Increment="10" FormatString="0" /></StackPanel>
-          <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="Пример: множитель 0,5 уменьшит цену вдвое, но содержание не опустится ниже заданного минимума." Foreground="#9CA3AF" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="1" Grid.Column="1" Spacing="7"><TextBlock Text="Минимальная цена найма" Foreground="#D1D5DB" TextWrapping="Wrap" /><NumericUpDown x:Name="MinimumRecruitmentCost" Value="0" Minimum="0" Maximum="1000000" Increment="10" FormatString="0" /></StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="2" Spacing="7"><TextBlock Text="Множитель содержания" Foreground="#D1D5DB" /><NumericUpDown x:Name="UpkeepMultiplier" Value="1" Minimum="0" Maximum="100" Increment="0.1" FormatString="0.##" /></StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="3" Spacing="7"><TextBlock Text="Минимум содержания" Foreground="#D1D5DB" TextWrapping="Wrap" /><NumericUpDown x:Name="MinimumUpkeep" Value="0" Minimum="0" Maximum="1000000" Increment="10" FormatString="0" /></StackPanel>
+          <TextBlock Grid.Row="2" Grid.ColumnSpan="4" Text="Множители изменяют исходные цены, но найм и содержание не опускаются ниже соответствующих минимумов." Foreground="#9CA3AF" TextWrapping="Wrap" />
         </Grid>
       </Border>
       <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="16">
