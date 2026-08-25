@@ -32,13 +32,14 @@ public sealed partial class EduFileService
 
     public int CountCavalryUnits(string path) => ParseBlocks(ReadDocument(path).Text).Count(IsEditableCavalry);
 
-    public EduCopyResult CreateModifiedCopy(string sourcePath, decimal recruitmentMultiplier, decimal upkeepMultiplier)
+    public EduCopyResult CreateModifiedCopy(string sourcePath, decimal recruitmentMultiplier, decimal upkeepMultiplier, int minimumUpkeep)
     {
         if (recruitmentMultiplier < 0 || upkeepMultiplier < 0) throw new ArgumentOutOfRangeException(nameof(recruitmentMultiplier));
+        if (minimumUpkeep < 0) throw new ArgumentOutOfRangeException(nameof(minimumUpkeep));
         var document = ReadDocument(sourcePath);
         var blocks = ParseBlocks(document.Text);
         var modified = 0;
-        foreach (var block in blocks.Where(IsEditableCavalry)) if (TryUpdateCost(block, recruitmentMultiplier, upkeepMultiplier)) modified++;
+        foreach (var block in blocks.Where(IsEditableCavalry)) if (TryUpdateCost(block, recruitmentMultiplier, upkeepMultiplier, minimumUpkeep)) modified++;
         if (modified == 0) throw new InvalidDataException("Нет кавалерийских записей с корректной строкой stat_cost.");
 
         var outputDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -52,22 +53,23 @@ public sealed partial class EduFileService
     private static bool IsEditableCavalry(EduBlock block) =>
         CategoryRegex().IsMatch(block.Text) && !GeneralUnitAttributeRegex().IsMatch(block.Text);
 
-    private static bool TryUpdateCost(EduBlock block, decimal recruitmentMultiplier, decimal upkeepMultiplier)
+    private static bool TryUpdateCost(EduBlock block, decimal recruitmentMultiplier, decimal upkeepMultiplier, int minimumUpkeep)
     {
         var match = StatCostRegex().Match(block.Text);
         if (!match.Success) return false;
         var values = match.Groups["values"].Value.Split(',');
-        if (values.Length < 3 || !TryScale(values[1], recruitmentMultiplier, out values[1]) || !TryScale(values[2], upkeepMultiplier, out values[2])) return false;
+        if (values.Length < 3 || !TryScale(values[1], recruitmentMultiplier, 0, out values[1]) ||
+            !TryScale(values[2], upkeepMultiplier, minimumUpkeep, out values[2])) return false;
         var replacement = match.Groups["prefix"].Value + string.Join(',', values);
         block.Text = block.Text[..match.Index] + replacement + block.Text[(match.Index + match.Length)..];
         return true;
     }
 
-    private static bool TryScale(string token, decimal multiplier, out string result)
+    private static bool TryScale(string token, decimal multiplier, int minimum, out string result)
     {
         var trimmed = token.Trim();
         if (!int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)) { result = token; return false; }
-        var scaled = decimal.Round(value * multiplier, 0, MidpointRounding.AwayFromZero);
+        var scaled = Math.Max(minimum, decimal.Round(value * multiplier, 0, MidpointRounding.AwayFromZero));
         var leading = token[..(token.Length - token.TrimStart().Length)];
         var trailing = token[token.TrimEnd().Length..];
         result = leading + scaled.ToString(CultureInfo.InvariantCulture) + trailing;
