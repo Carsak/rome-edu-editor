@@ -59,14 +59,19 @@ public sealed partial class EduFileService
     private static bool TryUpdateCost(EduBlock block, decimal recruitmentMultiplier, int minimumRecruitmentCost,
         decimal upkeepMultiplier, int minimumUpkeep)
     {
-        var match = StatCostRegex().Match(block.Text);
-        if (!match.Success) return false;
-        var values = match.Groups["values"].Value.Split(',');
-        if (values.Length < 3 || !TryScale(values[1], recruitmentMultiplier, minimumRecruitmentCost, out values[1]) ||
-            !TryScale(values[2], upkeepMultiplier, minimumUpkeep, out values[2])) return false;
-        var replacement = match.Groups["prefix"].Value + string.Join(',', values);
-        block.Text = block.Text[..match.Index] + replacement + block.Text[(match.Index + match.Length)..];
-        return true;
+        var updatedAny = false;
+        block.Text = StatCostRegex().Replace(block.Text, match =>
+        {
+            var values = match.Groups["values"].Value.Split(',');
+            if (values.Length < 3 ||
+                !TryScale(values[1], recruitmentMultiplier, minimumRecruitmentCost, out values[1]) ||
+                !TryScale(values[2], upkeepMultiplier, minimumUpkeep, out values[2]))
+                return match.Value;
+
+            updatedAny = true;
+            return match.Groups["prefix"].Value + string.Join(',', values);
+        });
+        return updatedAny;
     }
 
     private static bool TryScale(string token, decimal multiplier, int minimum, out string result)

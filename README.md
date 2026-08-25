@@ -23,6 +23,7 @@
 
 - Независимое изменение цены найма и содержания с помощью множителей.
 - Установка минимально допустимых цен найма и содержания.
+- Изменение всех строк `stat_cost` юнита, включая значения внутри `rebalance_statblock`.
 - Исключение генеральских юнитов из обработки.
 - Сохранение исходного форматирования, порядка записей и кодировки файла.
 - Открытие папки с готовой копией прямо из приложения.
@@ -136,6 +137,7 @@ The application locates `export_descr_unit.txt` inside the selected game directo
 
 - Independent recruitment and upkeep cost multipliers.
 - Configurable minimum recruitment and upkeep costs.
+- Modification of every unit `stat_cost` line, including values inside `rebalance_statblock`.
 - Automatic exclusion of general units.
 - Preservation of the source file's formatting, record order, and encoding.
 - Direct access to the generated copy's directory from the application.
