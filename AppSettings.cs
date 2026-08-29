@@ -13,6 +13,8 @@ public sealed class AppSettings
     public decimal UpkeepMultiplier { get; set; } = 1m;
     public int MinimumUpkeep { get; set; }
     public bool IncludeRomanCostUnits { get; set; }
+    public decimal RomanRecruitmentMultiplier { get; set; } = 1m;
+    public decimal RomanUpkeepMultiplier { get; set; } = 1m;
 }
 
 public static class AppSettingsStore

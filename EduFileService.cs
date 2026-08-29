@@ -50,17 +50,23 @@ public sealed partial class EduFileService
     public int CountRomanCostUnits(string path) => ParseBlocks(ReadDocument(path).Text).Count(IsRomanCostUnit);
 
     public EduCopyResult CreateModifiedCopy(string sourcePath, decimal recruitmentMultiplier, int minimumRecruitmentCost,
-        decimal upkeepMultiplier, int minimumUpkeep, bool includeRomanCostUnits = false)
+        decimal upkeepMultiplier, int minimumUpkeep, bool includeRomanCostUnits = false,
+        decimal romanRecruitmentMultiplier = 1m, decimal romanUpkeepMultiplier = 1m)
     {
-        if (recruitmentMultiplier < 0 || upkeepMultiplier < 0) throw new ArgumentOutOfRangeException(nameof(recruitmentMultiplier));
+        if (recruitmentMultiplier < 0 || upkeepMultiplier < 0 ||
+            romanRecruitmentMultiplier < 0 || romanUpkeepMultiplier < 0)
+            throw new ArgumentOutOfRangeException(nameof(recruitmentMultiplier));
         if (minimumRecruitmentCost < 0) throw new ArgumentOutOfRangeException(nameof(minimumRecruitmentCost));
         if (minimumUpkeep < 0) throw new ArgumentOutOfRangeException(nameof(minimumUpkeep));
         var document = ReadDocument(sourcePath);
         var blocks = ParseBlocks(document.Text);
         var modified = 0;
-        foreach (var block in blocks.Where(block => IsEditableCavalry(block) ||
-                                                   includeRomanCostUnits && IsRomanCostUnit(block)))
+        foreach (var block in blocks.Where(IsEditableCavalry))
             if (TryUpdateCost(block, recruitmentMultiplier, minimumRecruitmentCost, upkeepMultiplier, minimumUpkeep)) modified++;
+
+        if (includeRomanCostUnits)
+            foreach (var block in blocks.Where(IsRomanCostUnit))
+                if (TryUpdateCost(block, romanRecruitmentMultiplier, 0, romanUpkeepMultiplier, 0)) modified++;
         if (modified == 0) throw new InvalidDataException(
             includeRomanCostUnits
                 ? "Нет кавалерийских или выбранных римских записей с корректной строкой stat_cost."

@@ -27,7 +27,10 @@ public partial class MainWindow : Window
         MinimumRecruitmentCost.Value = _savedSettings.MinimumRecruitmentCost;
         UpkeepMultiplier.Value = _savedSettings.UpkeepMultiplier;
         MinimumUpkeep.Value = _savedSettings.MinimumUpkeep;
+        RomanRecruitmentMultiplier.Value = _savedSettings.RomanRecruitmentMultiplier;
+        RomanUpkeepMultiplier.Value = _savedSettings.RomanUpkeepMultiplier;
         IncludeRomanCostUnitsCheckBox.IsChecked = _savedSettings.IncludeRomanCostUnits;
+        UpdateRomanFieldsState();
         Opened += MainWindow_OnOpened;
         Closing += (_, _) => SaveSettings();
     }
@@ -102,12 +105,14 @@ public partial class MainWindow : Window
         var upkeepMultiplier = UpkeepMultiplier.Value ?? 1m;
         var minimumUpkeep = decimal.ToInt32(MinimumUpkeep.Value ?? 0m);
         var includeRomanCostUnits = IncludeRomanCostUnitsCheckBox.IsChecked == true;
+        var romanRecruitmentMultiplier = RomanRecruitmentMultiplier.Value ?? 1m;
+        var romanUpkeepMultiplier = RomanUpkeepMultiplier.Value ?? 1m;
         SetBusy(true, "Создаю локальную копию…"); ResultPanel.IsVisible = false;
         try
         {
             var result = await Task.Run(() => _eduService.CreateModifiedCopy(
                 source, recruitmentMultiplier, minimumRecruitmentCost, upkeepMultiplier, minimumUpkeep,
-                includeRomanCostUnits));
+                includeRomanCostUnits, romanRecruitmentMultiplier, romanUpkeepMultiplier));
             _resultDirectory = Path.GetDirectoryName(result.OutputPath);
             ResultTextBlock.Text = $"Изменено юнитов: {result.ModifiedUnits}\nКопия: {result.OutputPath}";
             ResultPanel.IsVisible = true; StatusTextBlock.Text = "Исходный файл не изменён.";
@@ -122,8 +127,16 @@ public partial class MainWindow : Window
 
     private void IncludeRomanCostUnitsCheckBox_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
     {
+        UpdateRomanFieldsState();
         UpdateSelectionStatus();
         UpdateCreateButtonState();
+    }
+
+    private void UpdateRomanFieldsState()
+    {
+        var enabled = IncludeRomanCostUnitsCheckBox.IsChecked == true;
+        RomanRecruitmentMultiplier.IsEnabled = enabled;
+        RomanUpkeepMultiplier.IsEnabled = enabled;
     }
 
     private string? SelectedEduPath => EduFileComboBox.SelectedIndex is var i && i >= 0 && i < _eduFiles.Count ? _eduFiles[i] : null;
@@ -135,7 +148,9 @@ public partial class MainWindow : Window
         MinimumRecruitmentCost = decimal.ToInt32(MinimumRecruitmentCost.Value ?? 0m),
         UpkeepMultiplier = UpkeepMultiplier.Value ?? 1m,
         MinimumUpkeep = decimal.ToInt32(MinimumUpkeep.Value ?? 0m),
-        IncludeRomanCostUnits = IncludeRomanCostUnitsCheckBox.IsChecked == true
+        IncludeRomanCostUnits = IncludeRomanCostUnitsCheckBox.IsChecked == true,
+        RomanRecruitmentMultiplier = RomanRecruitmentMultiplier.Value ?? 1m,
+        RomanUpkeepMultiplier = RomanUpkeepMultiplier.Value ?? 1m
     });
     private bool HasSelectedUnits => _selectedCavalryCount > 0 ||
                                      IncludeRomanCostUnitsCheckBox.IsChecked == true && _selectedRomanCostUnitCount > 0;
