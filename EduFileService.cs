@@ -10,6 +10,21 @@ namespace EDU_tool;
 
 public sealed partial class EduFileService
 {
+    private static readonly HashSet<string> RomanCostUnitTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "roman hastati",
+        "roman princeps",
+        "roman triarii",
+        "roman infantry auxillia",
+        "roman legionary cohort i",
+        "roman legionary first cohort i",
+        "roman legionary cohort ii",
+        "roman legionary first cohort ii",
+        "roman praetorian cohort i",
+        "roman praetorian cohort urban i",
+        "roman arcani"
+    };
+
     public IReadOnlyList<string> FindEduFiles(string root)
     {
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException(root);
@@ -32,8 +47,10 @@ public sealed partial class EduFileService
 
     public int CountCavalryUnits(string path) => ParseBlocks(ReadDocument(path).Text).Count(IsEditableCavalry);
 
+    public int CountRomanCostUnits(string path) => ParseBlocks(ReadDocument(path).Text).Count(IsRomanCostUnit);
+
     public EduCopyResult CreateModifiedCopy(string sourcePath, decimal recruitmentMultiplier, int minimumRecruitmentCost,
-        decimal upkeepMultiplier, int minimumUpkeep)
+        decimal upkeepMultiplier, int minimumUpkeep, bool includeRomanCostUnits = false)
     {
         if (recruitmentMultiplier < 0 || upkeepMultiplier < 0) throw new ArgumentOutOfRangeException(nameof(recruitmentMultiplier));
         if (minimumRecruitmentCost < 0) throw new ArgumentOutOfRangeException(nameof(minimumRecruitmentCost));
@@ -41,9 +58,13 @@ public sealed partial class EduFileService
         var document = ReadDocument(sourcePath);
         var blocks = ParseBlocks(document.Text);
         var modified = 0;
-        foreach (var block in blocks.Where(IsEditableCavalry))
+        foreach (var block in blocks.Where(block => IsEditableCavalry(block) ||
+                                                   includeRomanCostUnits && IsRomanCostUnit(block)))
             if (TryUpdateCost(block, recruitmentMultiplier, minimumRecruitmentCost, upkeepMultiplier, minimumUpkeep)) modified++;
-        if (modified == 0) throw new InvalidDataException("Нет кавалерийских записей с корректной строкой stat_cost.");
+        if (modified == 0) throw new InvalidDataException(
+            includeRomanCostUnits
+                ? "Нет кавалерийских или выбранных римских записей с корректной строкой stat_cost."
+                : "Нет кавалерийских записей с корректной строкой stat_cost.");
 
         var outputDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "EDU-tool", "Exports", DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff", CultureInfo.InvariantCulture));
@@ -55,6 +76,12 @@ public sealed partial class EduFileService
 
     private static bool IsEditableCavalry(EduBlock block) =>
         CategoryRegex().IsMatch(block.Text) && !GeneralUnitAttributeRegex().IsMatch(block.Text);
+
+    private static bool IsRomanCostUnit(EduBlock block)
+    {
+        var match = TypeNameRegex().Match(block.Text);
+        return match.Success && RomanCostUnitTypes.Contains(match.Groups["name"].Value.Trim());
+    }
 
     private static bool TryUpdateCost(EduBlock block, decimal recruitmentMultiplier, int minimumRecruitmentCost,
         decimal upkeepMultiplier, int minimumUpkeep)
@@ -108,6 +135,7 @@ public sealed partial class EduFileService
     }
 
     [GeneratedRegex(@"(?im)^\s*type\s+.+$")] private static partial Regex TypeLineRegex();
+    [GeneratedRegex(@"(?im)^\s*type\s+(?<name>[^;\r\n]+)")] private static partial Regex TypeNameRegex();
     [GeneratedRegex(@"(?im)^\s*category\s+cavalry\s*(?:;.*)?$")] private static partial Regex CategoryRegex();
     [GeneratedRegex(@"(?im)^\s*attributes\s+[^;\r\n]*\bgeneral_unit\b")]
     private static partial Regex GeneralUnitAttributeRegex();

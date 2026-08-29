@@ -1,12 +1,12 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="940" d:DesignHeight="680" x:Class="EDU_tool.MainWindow"
-        Width="940" Height="680" MinWidth="760" MinHeight="580" Title="Rome Remastered — редактор стоимости кавалерии" Background="#111827">
+        Width="940" Height="720" MinWidth="760" MinHeight="620" Title="Rome Remastered — редактор стоимости юнитов" Background="#111827">
   <ScrollViewer>
     <Grid Margin="36" RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="22">
       <StackPanel Grid.Row="0" Spacing="7">
-        <TextBlock Text="CAVALRY COST EDITOR" Foreground="#F59E0B" FontWeight="SemiBold" FontSize="13" />
-        <TextBlock Text="Стоимость кавалерии" Foreground="White" FontWeight="Bold" FontSize="32" />
+        <TextBlock Text="UNIT COST EDITOR" Foreground="#F59E0B" FontWeight="SemiBold" FontSize="13" />
+        <TextBlock Text="Стоимость юнитов" Foreground="White" FontWeight="Bold" FontSize="32" />
         <TextBlock Text="Создаёт изменённую копию export_descr_unit.txt. Исходный файл остаётся без изменений." Foreground="#9CA3AF" FontSize="15" TextWrapping="Wrap" />
       </StackPanel>
       <Border Grid.Row="1" Background="#1F2937" CornerRadius="12" Padding="22">
@@ -21,13 +21,16 @@
         </Grid>
       </Border>
       <Border Grid.Row="2" Background="#1F2937" CornerRadius="12" Padding="22">
-        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,*,*,*" RowSpacing="13" ColumnSpacing="16">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*,*" RowSpacing="13" ColumnSpacing="16">
           <TextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="2. Новая стоимость" Foreground="White" FontWeight="SemiBold" FontSize="17" />
           <StackPanel Grid.Row="1" Spacing="7"><TextBlock Text="Множитель цены найма" Foreground="#D1D5DB" /><NumericUpDown x:Name="RecruitmentMultiplier" Value="1" Minimum="0" Maximum="100" Increment="0.1" FormatString="0.##" /></StackPanel>
           <StackPanel Grid.Row="1" Grid.Column="1" Spacing="7"><TextBlock Text="Минимальная цена найма" Foreground="#D1D5DB" TextWrapping="Wrap" /><NumericUpDown x:Name="MinimumRecruitmentCost" Value="0" Minimum="0" Maximum="1000000" Increment="10" FormatString="0" /></StackPanel>
           <StackPanel Grid.Row="1" Grid.Column="2" Spacing="7"><TextBlock Text="Множитель содержания" Foreground="#D1D5DB" /><NumericUpDown x:Name="UpkeepMultiplier" Value="1" Minimum="0" Maximum="100" Increment="0.1" FormatString="0.##" /></StackPanel>
           <StackPanel Grid.Row="1" Grid.Column="3" Spacing="7"><TextBlock Text="Минимум содержания" Foreground="#D1D5DB" TextWrapping="Wrap" /><NumericUpDown x:Name="MinimumUpkeep" Value="0" Minimum="0" Maximum="1000000" Increment="10" FormatString="0" /></StackPanel>
-          <TextBlock Grid.Row="2" Grid.ColumnSpan="4" Text="Множители изменяют исходные цены, но найм и содержание не опускаются ниже соответствующих минимумов." Foreground="#9CA3AF" TextWrapping="Wrap" />
+          <CheckBox Grid.Row="2" Grid.ColumnSpan="4" x:Name="IncludeRomanCostUnitsCheckBox"
+                    Content="Повысить стоимость и содержание римской фракции"
+                    IsCheckedChanged="IncludeRomanCostUnitsCheckBox_OnIsCheckedChanged" Foreground="#E5E7EB" />
+          <TextBlock Grid.Row="3" Grid.ColumnSpan="4" Text="Множители изменяют исходные цены, но найм и содержание не опускаются ниже соответствующих минимумов. Галочка применяет эти же настройки к указанным римским юнитам." Foreground="#9CA3AF" TextWrapping="Wrap" />
         </Grid>
       </Border>
       <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="16">

@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly List<string> _eduFiles = [];
     private string? _resultDirectory;
     private int _selectedCavalryCount;
+    private int _selectedRomanCostUnitCount;
 
     public MainWindow()
     {
@@ -26,6 +27,7 @@ public partial class MainWindow : Window
         MinimumRecruitmentCost.Value = _savedSettings.MinimumRecruitmentCost;
         UpkeepMultiplier.Value = _savedSettings.UpkeepMultiplier;
         MinimumUpkeep.Value = _savedSettings.MinimumUpkeep;
+        IncludeRomanCostUnitsCheckBox.IsChecked = _savedSettings.IncludeRomanCostUnits;
         Opened += MainWindow_OnOpened;
         Closing += (_, _) => SaveSettings();
     }
@@ -74,14 +76,18 @@ public partial class MainWindow : Window
     {
         CreateCopyButton.IsEnabled = false;
         _selectedCavalryCount = 0;
+        _selectedRomanCostUnitCount = 0;
         var path = SelectedEduPath; if (path is null) return;
         try
         {
-            var count = await Task.Run(() => _eduService.CountCavalryUnits(path));
-            _selectedCavalryCount = count;
+            var counts = await Task.Run(() => (
+                Cavalry: _eduService.CountCavalryUnits(path),
+                Roman: _eduService.CountRomanCostUnits(path)));
+            _selectedCavalryCount = counts.Cavalry;
+            _selectedRomanCostUnitCount = counts.Roman;
             StatusTextBlock.Foreground = Avalonia.Media.Brushes.LightGray;
-            StatusTextBlock.Text = $"Найдено изменяемых кавалерийских юнитов: {count}. Генеральские юниты исключены.";
-            CreateCopyButton.IsEnabled = count > 0;
+            UpdateSelectionStatus();
+            UpdateCreateButtonState();
         }
         catch (Exception ex) { ShowError($"Не удалось прочитать EDU-файл: {ex.Message}"); }
     }
@@ -95,11 +101,13 @@ public partial class MainWindow : Window
         var minimumRecruitmentCost = decimal.ToInt32(MinimumRecruitmentCost.Value ?? 0m);
         var upkeepMultiplier = UpkeepMultiplier.Value ?? 1m;
         var minimumUpkeep = decimal.ToInt32(MinimumUpkeep.Value ?? 0m);
+        var includeRomanCostUnits = IncludeRomanCostUnitsCheckBox.IsChecked == true;
         SetBusy(true, "Создаю локальную копию…"); ResultPanel.IsVisible = false;
         try
         {
             var result = await Task.Run(() => _eduService.CreateModifiedCopy(
-                source, recruitmentMultiplier, minimumRecruitmentCost, upkeepMultiplier, minimumUpkeep));
+                source, recruitmentMultiplier, minimumRecruitmentCost, upkeepMultiplier, minimumUpkeep,
+                includeRomanCostUnits));
             _resultDirectory = Path.GetDirectoryName(result.OutputPath);
             ResultTextBlock.Text = $"Изменено юнитов: {result.ModifiedUnits}\nКопия: {result.OutputPath}";
             ResultPanel.IsVisible = true; StatusTextBlock.Text = "Исходный файл не изменён.";
@@ -112,6 +120,12 @@ public partial class MainWindow : Window
     private void OpenResultFolderButton_OnClick(object? sender, RoutedEventArgs e)
     { if (_resultDirectory is not null) Process.Start(new ProcessStartInfo { FileName = _resultDirectory, UseShellExecute = true }); }
 
+    private void IncludeRomanCostUnitsCheckBox_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        UpdateSelectionStatus();
+        UpdateCreateButtonState();
+    }
+
     private string? SelectedEduPath => EduFileComboBox.SelectedIndex is var i && i >= 0 && i < _eduFiles.Count ? _eduFiles[i] : null;
     private void SaveSettings() => AppSettingsStore.Save(new AppSettings
     {
@@ -120,8 +134,22 @@ public partial class MainWindow : Window
         RecruitmentMultiplier = RecruitmentMultiplier.Value ?? 1m,
         MinimumRecruitmentCost = decimal.ToInt32(MinimumRecruitmentCost.Value ?? 0m),
         UpkeepMultiplier = UpkeepMultiplier.Value ?? 1m,
-        MinimumUpkeep = decimal.ToInt32(MinimumUpkeep.Value ?? 0m)
+        MinimumUpkeep = decimal.ToInt32(MinimumUpkeep.Value ?? 0m),
+        IncludeRomanCostUnits = IncludeRomanCostUnitsCheckBox.IsChecked == true
     });
-    private void SetBusy(bool busy, string? message = null) { BrowseButton.IsEnabled = !busy; CreateCopyButton.IsEnabled = !busy && SelectedEduPath is not null && _selectedCavalryCount > 0; if (message is not null) StatusTextBlock.Text = message; }
+    private bool HasSelectedUnits => _selectedCavalryCount > 0 ||
+                                     IncludeRomanCostUnitsCheckBox.IsChecked == true && _selectedRomanCostUnitCount > 0;
+    private void UpdateCreateButtonState() =>
+        CreateCopyButton.IsEnabled = SelectedEduPath is not null && HasSelectedUnits;
+    private void UpdateSelectionStatus()
+    {
+        if (SelectedEduPath is null) return;
+        var romanStatus = IncludeRomanCostUnitsCheckBox.IsChecked == true
+            ? $" Выбрано римских юнитов: {_selectedRomanCostUnitCount}."
+            : string.Empty;
+        StatusTextBlock.Text = $"Найдено изменяемых кавалерийских юнитов: {_selectedCavalryCount}." +
+                               romanStatus + " Генеральские юниты исключены.";
+    }
+    private void SetBusy(bool busy, string? message = null) { BrowseButton.IsEnabled = !busy; CreateCopyButton.IsEnabled = !busy && SelectedEduPath is not null && HasSelectedUnits; if (message is not null) StatusTextBlock.Text = message; }
     private void ShowError(string message) { StatusTextBlock.Text = message; StatusTextBlock.Foreground = Avalonia.Media.Brushes.OrangeRed; }
 }

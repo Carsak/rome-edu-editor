@@ -12,6 +12,7 @@ public sealed class AppSettings
     public int MinimumRecruitmentCost { get; set; }
     public decimal UpkeepMultiplier { get; set; } = 1m;
     public int MinimumUpkeep { get; set; }
+    public bool IncludeRomanCostUnits { get; set; }
 }
 
 public static class AppSettingsStore
